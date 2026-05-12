@@ -1,0 +1,144 @@
+{
+  "info": {
+    "name": "Fraud Detection System API",
+    "description": "Complete API collection for Real-Time Credit Card Fraud Detection System",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "auth_url", "value": "http://localhost:8081" },
+    { "key": "txn_url", "value": "http://localhost:8082" },
+    { "key": "fraud_url", "value": "http://localhost:8083" },
+    { "key": "ml_url", "value": "http://localhost:8000" },
+    { "key": "token", "value": "" },
+    { "key": "userId", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "Auth Service",
+      "item": [
+        {
+          "name": "Login",
+          "event": [{"listen": "test","script": {"exec": ["var res = pm.response.json();","pm.collectionVariables.set('token', res.accessToken);","pm.collectionVariables.set('userId', res.userId);","pm.test('Login successful', () => pm.response.to.have.status(200));"]}}],
+          "request": {
+            "method": "POST",
+            "url": "{{auth_url}}/api/v1/auth/login",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"email\": \"test@fraud.io\",\n  \"password\": \"Test@1234\"\n}" }
+          }
+        },
+        {
+          "name": "Register User",
+          "request": {
+            "method": "POST",
+            "url": "{{auth_url}}/api/v1/auth/register",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"firstName\": \"Test\",\n  \"lastName\": \"User\",\n  \"email\": \"newuser@fraud.io\",\n  \"password\": \"Test@1234\"\n}" }
+          }
+        },
+        {
+          "name": "Health Check - Auth",
+          "request": { "method": "GET", "url": "{{auth_url}}/actuator/health" }
+        }
+      ]
+    },
+    {
+      "name": "Transaction Service",
+      "item": [
+        {
+          "name": "Submit High Value Transaction (Fraud Trigger)",
+          "event": [{"listen": "test","script": {"exec": ["pm.test('Transaction created', () => pm.response.to.have.status(201));","var res = pm.response.json();","pm.test('Card masked', () => pm.expect(res.maskedCardNumber).to.include('****'));"]}}],
+          "request": {
+            "method": "POST",
+            "url": "{{txn_url}}/api/v1/transactions",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" },
+              { "key": "X-User-Id", "value": "{{userId}}" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"cardNumber\": \"4111111111111111\",\n  \"amount\": 9999.99,\n  \"currency\": \"USD\",\n  \"merchantId\": \"MERCH_001\",\n  \"merchantCategory\": \"ONLINE\",\n  \"locationLat\": 51.5074,\n  \"locationLon\": -0.1278,\n  \"locationCity\": \"London\",\n  \"locationCountry\": \"GB\",\n  \"ipAddress\": \"203.0.113.42\",\n  \"deviceFingerprint\": \"abc123xyz\"\n}" }
+          }
+        },
+        {
+          "name": "Submit Safe Transaction",
+          "request": {
+            "method": "POST",
+            "url": "{{txn_url}}/api/v1/transactions",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" },
+              { "key": "X-User-Id", "value": "{{userId}}" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"cardNumber\": \"4111111111111111\",\n  \"amount\": 25.00,\n  \"currency\": \"USD\",\n  \"merchantId\": \"STARBUCKS_001\",\n  \"merchantCategory\": \"FOOD\",\n  \"locationLat\": 40.7128,\n  \"locationLon\": -74.0060,\n  \"locationCity\": \"New York\",\n  \"locationCountry\": \"US\",\n  \"ipAddress\": \"192.168.1.1\",\n  \"deviceFingerprint\": \"home-device\"\n}" }
+          }
+        },
+        {
+          "name": "Get My Transactions",
+          "request": {
+            "method": "GET",
+            "url": "{{txn_url}}/api/v1/transactions?page=0&size=10",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}" },
+              { "key": "X-User-Id", "value": "{{userId}}" }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Fraud Detection Service",
+      "item": [
+        {
+          "name": "Get All Fraud Alerts",
+          "request": {
+            "method": "GET",
+            "url": "{{fraud_url}}/api/v1/fraud/alerts?page=0&size=10",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }]
+          }
+        },
+        {
+          "name": "Get Fraud Stats",
+          "request": {
+            "method": "GET",
+            "url": "{{fraud_url}}/api/v1/fraud/stats",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }]
+          }
+        },
+        {
+          "name": "Health Check - Fraud",
+          "request": { "method": "GET", "url": "{{fraud_url}}/api/v1/fraud/health" }
+        }
+      ]
+    },
+    {
+      "name": "ML Service",
+      "item": [
+        {
+          "name": "Predict High Risk",
+          "request": {
+            "method": "POST",
+            "url": "{{ml_url}}/predict",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"amount\": 9999.99,\n  \"hour_of_day\": 2,\n  \"day_of_week\": 1,\n  \"txn_count_1h\": 8,\n  \"txn_count_24h\": 20,\n  \"is_international\": 1,\n  \"is_new_device\": 1,\n  \"distance_from_home_km\": 500,\n  \"merchant_risk_score\": 0.9,\n  \"card_age_days\": 5\n}" }
+          }
+        },
+        {
+          "name": "Predict Low Risk",
+          "request": {
+            "method": "POST",
+            "url": "{{ml_url}}/predict",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"amount\": 25.00,\n  \"hour_of_day\": 14,\n  \"day_of_week\": 3,\n  \"txn_count_1h\": 1,\n  \"txn_count_24h\": 3,\n  \"is_international\": 0,\n  \"is_new_device\": 0,\n  \"distance_from_home_km\": 2,\n  \"merchant_risk_score\": 0.1,\n  \"card_age_days\": 730\n}" }
+          }
+        },
+        {
+          "name": "ML Health",
+          "request": { "method": "GET", "url": "{{ml_url}}/health" }
+        },
+        {
+          "name": "ML Model Metrics",
+          "request": { "method": "GET", "url": "{{ml_url}}/model/metrics" }
+        }
+      ]
+    }
+  ]
+}

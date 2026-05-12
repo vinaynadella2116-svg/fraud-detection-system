@@ -1,0 +1,77 @@
+server:
+  port: 8083
+
+spring:
+  application:
+    name: fraud-detection-service
+  datasource:
+    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5432/fraud_db}
+    username: ${SPRING_DATASOURCE_USERNAME:fraud_user}
+    password: ${SPRING_DATASOURCE_PASSWORD:fraud_pass}
+    hikari:
+      maximum-pool-size: 10
+  jpa:
+    hibernate:
+      ddl-auto: update
+    show-sql: false
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9093}
+    consumer:
+      group-id: fraud-detection-group
+      auto-offset-reset: earliest
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.springframework.kafka.support.serializer.JsonDeserializer
+      properties:
+        spring.json.trusted.packages: "*"
+        spring.json.use.type.headers: false
+        spring.json.value.default.type: com.fraud.detection.dto.TransactionEvent
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.springframework.kafka.support.serializer.JsonSerializer
+      properties:
+        spring.json.add.type.headers: false
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6380}
+      password: ${REDIS_PASSWORD:redis_pass}
+  mail:
+    host: smtp.gmail.com
+    port: 587
+    username: vinaynadella2116@gmail.com
+    password: ktxtsfwhrksskmoi
+    properties:
+      mail:
+        smtp:
+          auth: true
+          starttls:
+            enable: true
+            required: true
+
+kafka:
+  topics:
+    transactions: transactions.raw
+    alerts: fraud.alerts
+
+ml:
+  service:
+    url: ${ML_SERVICE_URL:http://localhost:8000}
+
+fraud:
+  rules:
+    high-amount-threshold: 5000
+    max-transactions-per-minute: 5
+    fraud-score-threshold: 0.35
+
+email:
+  from: vinaynadella2116@gmail.com
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus
+
+logging:
+  level:
+    com.fraud: DEBUG

@@ -1,0 +1,37 @@
+server:
+  port: 8084
+
+spring:
+  application:
+    name: notification-service
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9093}
+    consumer:
+      group-id: notification-group
+      auto-offset-reset: earliest
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.springframework.kafka.support.serializer.JsonDeserializer
+      properties:
+        spring.json.trusted.packages: "*"
+        spring.json.use.type.headers: false
+        spring.json.value.default.type: com.fraud.notification.dto.FraudAlertEvent
+
+twilio:
+  account-sid: ${TWILIO_ACCOUNT_SID:your-twilio-account-sid}
+  auth-token: ${TWILIO_AUTH_TOKEN:your-twilio-auth-token}
+  from-number: ${TWILIO_FROM_NUMBER:+1xxxxxxxxxx}
+  to-number: ${TWILIO_TO_NUMBER:+1xxxxxxxxxx}
+
+kafka:
+  topics:
+    alerts: fraud.alerts
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+
+logging:
+  level:
+    com.fraud: DEBUG

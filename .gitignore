@@ -1,0 +1,5 @@
+
+# Compiled classes with secrets
+**/target/
+**/build/
+*.yml.bak

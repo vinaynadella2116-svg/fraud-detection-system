@@ -1,0 +1,5 @@
+{
+  "roc_auc": 1.0,
+  "n_samples": 50000,
+  "fraud_rate": 0.0301
+}
